@@ -25,6 +25,9 @@ sealed class Block {
 }
 
 object Markdown {
+    private val LINK_COLOR = androidx.compose.ui.graphics.Color(0xFF1A73E8)
+    private val CODE_BG = androidx.compose.ui.graphics.Color(0x14000000)
+
     private val LINK_STYLE = TextLinkStyles(
         style = SpanStyle(color = LINK_COLOR, textDecoration = TextDecoration.Underline)
     )
@@ -183,7 +186,4 @@ object Markdown {
 
     private val LINK_REGEX = Regex("\\[((?:[^\\[\\]]|\\\\.)*)\\]\\(([^)\\s]+)\\)")
     private val AUTO_LINK_REGEX = Regex("(https?|msg)://[^\\s)]+")
-
-    private val LINK_COLOR = androidx.compose.ui.graphics.Color(0xFF1A73E8)
-    private val CODE_BG = androidx.compose.ui.graphics.Color(0x14000000)
 }
