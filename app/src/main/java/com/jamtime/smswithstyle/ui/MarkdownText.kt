@@ -100,15 +100,17 @@ private fun withLinkListener(src: AnnotatedString, onLink: (String) -> Unit): An
     src.spanStyles.forEach { b.addStyle(it.item, it.start, it.end) }
     src.paragraphStyles.forEach { b.addStyle(it.item, it.start, it.end) }
     src.getLinkAnnotations(0, src.length).forEach { range ->
-        val link = range.item
-        val rewrapped = if (link is LinkAnnotation.Url) {
-            LinkAnnotation.Clickable(
-                tag = link.url,
-                styles = link.styles,
-                linkInteractionListener = { onLink(link.url) },
+        when (val link = range.item) {
+            is LinkAnnotation.Url -> b.addLink(
+                LinkAnnotation.Clickable(
+                    tag = link.url,
+                    styles = link.styles,
+                    linkInteractionListener = { onLink(link.url) },
+                ),
+                range.start, range.end,
             )
-        } else link
-        b.addLink(rewrapped, range.start, range.end)
+            is LinkAnnotation.Clickable -> b.addLink(link, range.start, range.end)
+        }
     }
     return b.toAnnotatedString()
 }
