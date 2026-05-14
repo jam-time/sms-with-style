@@ -20,23 +20,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -45,12 +44,31 @@ import com.jamtime.smswithstyle.ui.ThreadScreen
 import com.jamtime.smswithstyle.ui.theme.SmsWithStyleTheme
 
 class MainActivity : ComponentActivity() {
+
+    /**
+     * Bumped on every onResume. AppContent keys a LaunchedEffect off this so it
+     * re-reads default-SMS / permission status after the user returns from the
+     * role chooser, the system Settings app, or anywhere else. We do this
+     * directly on the Activity instead of via LocalLifecycleOwner because the
+     * latter is deprecated in Compose 1.7 and reliably no-ops without an
+     * explicit lifecycle-runtime-compose dependency.
+     */
+    private val resumeTick = mutableIntStateOf(0)
+
+    override fun onResume() {
+        super.onResume()
+        resumeTick.intValue += 1
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             SmsWithStyleTheme {
                 Scaffold { padding ->
-                    AppContent(Modifier.padding(padding))
+                    AppContent(
+                        modifier = Modifier.padding(padding),
+                        resumeTick = resumeTick.intValue,
+                    )
                 }
             }
         }
@@ -58,23 +76,14 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AppContent(modifier: Modifier = Modifier) {
+private fun AppContent(modifier: Modifier, resumeTick: Int) {
     val ctx = LocalContext.current
     var isDefault by remember { mutableStateOf(isDefaultSmsApp(ctx)) }
     var hasOtherPerms by remember { mutableStateOf(hasContactAndNotifPerms(ctx)) }
 
-    // Re-check on every resume — covers returning from the role chooser or
-    // from the app's permission page in Settings.
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                isDefault = isDefaultSmsApp(ctx)
-                hasOtherPerms = hasContactAndNotifPerms(ctx)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    LaunchedEffect(resumeTick) {
+        isDefault = isDefaultSmsApp(ctx)
+        hasOtherPerms = hasContactAndNotifPerms(ctx)
     }
 
     val permLauncher = rememberLauncherForActivityResult(
@@ -129,7 +138,7 @@ private fun Onboarding(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
-            text = "Two things to set up before we can show your messages:" +
+            "Two things to set up before we can show your messages:" +
                 " make this the default SMS app, and grant Contacts +" +
                 " notification access. Order matters — Android only" +
                 " unlocks SMS access for the default SMS app.",
@@ -157,7 +166,7 @@ private fun Onboarding(
         Text(
             text = "Diagnostic — system default: $currentDefaultPkg\n" +
                 "this app's package: $ourPkg",
-            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodySmall,
         )
     }
 }
