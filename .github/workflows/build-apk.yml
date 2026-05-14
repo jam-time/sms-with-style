@@ -18,29 +18,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: "8.10.2"
+          gradle-version: "8.14.3"
 
       - name: Generate Gradle wrapper
-        run: gradle wrapper --gradle-version 8.10.2
+        run: gradle wrapper --gradle-version 8.14.3
 
-      - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+      - name: Build foss debug APK
+        run: ./gradlew :app:assembleFossDebug --no-daemon --stacktrace
 
       - name: Rename APK
         run: |
           mkdir -p out
           ref="${GITHUB_REF_NAME//\//-}"
-          cp app/build/outputs/apk/debug/app-debug.apk \
-             "out/sms-with-style-${ref}-${GITHUB_SHA}.apk"
+          src=$(ls app/build/outputs/apk/foss/debug/*.apk | head -n1)
+          cp "$src" "out/sms-with-style-${ref}-${GITHUB_SHA}.apk"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -61,8 +61,10 @@ jobs:
             **Install:** download the `.apk`, enable "Install unknown apps" for your
             browser/file manager, then open the APK to install.
 
-            This is a debug-signed build, not for production. Do not install on
-            your daily phone unless you're comfortable with that.
+            This is a debug-signed build of a Fossify Messages fork with
+            markdown rendering grafted in. Application ID is
+            `org.fossify.messages.debug`, so it installs alongside
+            (not over) the previous build.
           files: out/*.apk
 
       - name: Publish tagged release
