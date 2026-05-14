@@ -97,9 +97,15 @@ private fun AppContent(modifier: Modifier = Modifier) {
         modifier = modifier,
         isDefault = isDefault,
         hasOtherPerms = hasOtherPerms,
+        currentDefaultPkg = Telephony.Sms.getDefaultSmsPackage(ctx) ?: "(none)",
+        ourPkg = ctx.packageName,
         onMakeDefault = { roleLauncher.launch(buildRoleIntent(ctx)) },
         onRequestPerms = { permLauncher.launch(OTHER_PERMS) },
         onOpenSettings = { openAppSettings(ctx) },
+        onRecheck = {
+            isDefault = isDefaultSmsApp(ctx)
+            hasOtherPerms = hasContactAndNotifPerms(ctx)
+        },
     )
 }
 
@@ -108,9 +114,12 @@ private fun Onboarding(
     modifier: Modifier,
     isDefault: Boolean,
     hasOtherPerms: Boolean,
+    currentDefaultPkg: String,
+    ourPkg: String,
     onMakeDefault: () -> Unit,
     onRequestPerms: () -> Unit,
     onOpenSettings: () -> Unit,
+    onRecheck: () -> Unit,
 ) {
     Column(
         modifier = modifier
@@ -139,9 +148,17 @@ private fun Onboarding(
         } else {
             Text("✓ Contacts & notifications granted")
         }
+        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = onRecheck) {
+            Text("Re-check status")
+        }
         OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = onOpenSettings) {
             Text("Open app settings (fallback)")
         }
+        Text(
+            text = "Diagnostic — system default: $currentDefaultPkg\n" +
+                "this app's package: $ourPkg",
+            style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+        )
     }
 }
 
