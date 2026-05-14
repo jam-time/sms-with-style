@@ -106,7 +106,14 @@ private fun AppContent(modifier: Modifier, resumeTick: Int) {
         modifier = modifier,
         isDefault = isDefault,
         hasOtherPerms = hasOtherPerms,
-        currentDefaultPkg = Telephony.Sms.getDefaultSmsPackage(ctx) ?: "(none)",
+        currentDefaultPkg = run {
+            val telephony = Telephony.Sms.getDefaultSmsPackage(ctx) ?: "(none)"
+            val role = if (Build.VERSION.SDK_INT >= 29) {
+                val held = ctx.getSystemService(RoleManager::class.java)?.isRoleHeld(RoleManager.ROLE_SMS)
+                if (held == true) "held" else "not-held"
+            } else "n/a"
+            "telephony=$telephony, role=$role"
+        },
         ourPkg = ctx.packageName,
         onMakeDefault = { roleLauncher.launch(buildRoleIntent(ctx)) },
         onRequestPerms = { permLauncher.launch(OTHER_PERMS) },
@@ -185,8 +192,13 @@ private fun AppNav(modifier: Modifier) {
     }
 }
 
-private fun isDefaultSmsApp(ctx: Context): Boolean =
-    Telephony.Sms.getDefaultSmsPackage(ctx) == ctx.packageName
+private fun isDefaultSmsApp(ctx: Context): Boolean {
+    if (Build.VERSION.SDK_INT >= 29) {
+        val rm = ctx.getSystemService(RoleManager::class.java)
+        if (rm != null) return rm.isRoleHeld(RoleManager.ROLE_SMS)
+    }
+    return Telephony.Sms.getDefaultSmsPackage(ctx) == ctx.packageName
+}
 
 private fun hasContactAndNotifPerms(ctx: Context): Boolean =
     OTHER_PERMS.all {
